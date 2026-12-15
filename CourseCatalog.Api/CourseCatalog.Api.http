@@ -1,0 +1,38 @@
+@baseUrl = http://localhost:5197/api/courses
+
+### Get all courses
+GET {{baseUrl}}
+
+### Get one course
+GET {{baseUrl}}/1
+
+### Create a course
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "title": "Angular Fundamentals",
+  "description": "Components, services, and HTTP with Angular."
+}
+
+### Update a course
+PUT {{baseUrl}}/1
+Content-Type: application/json
+
+{
+  "id": 1,
+  "title": "Angular Fundamentals (2nd edition)",
+  "description": "Updated description."
+}
+
+### Delete a course
+DELETE {{baseUrl}}/1
+
+### Error: blank title -> 400
+POST {{baseUrl}}
+Content-Type: application/json
+
+{ "title": "   " }
+
+### Error: unknown id -> 404
+GET {{baseUrl}}/999999

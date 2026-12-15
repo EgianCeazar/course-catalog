@@ -1,0 +1,22 @@
+﻿
+Course Catalog API tests  (http://localhost:5197/api/courses)
+
+CRUD
+  PASS  POST   /api/courses            creates a course (201)  ->  id=11
+  PASS  GET    /api/courses            lists courses (200)  ->  9 course(s)
+  PASS  GET    /api/courses/{id}       returns one course (200)  ->  title='API Test Course'
+  PASS  PUT    /api/courses/{id}       updates a course (204)  ->  title now 'API Test Course (edited)'
+  PASS  DELETE /api/courses/{id}       deletes a course (204)  ->  gone (GET now 404)
+
+Error handling
+  PASS  POST   blank title             rejected (400)  ->  Title is required.
+  PASS  POST   whitespace-only title   rejected (400)  ->  Title is required.
+  PASS  POST   2-character title       rejected (400)  ->  Title must be between 3 and 100 characters.
+  PASS  POST   101-character title     rejected (400)  ->  Title must be between 3 and 100 characters.
+  PASS  GET    unknown id              not found (404)  ->  Course 999999 not found.
+  PASS  PUT    unknown id              not found (404)  ->  Course 999999 not found.
+  PASS  DELETE unknown id              not found (404)  ->  Course 999999 not found.
+
+12 passed, 0 failed
+
+

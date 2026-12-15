@@ -1,0 +1,202 @@
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/">
+      <span class="brand-mark"><app-icon name="graduation-cap" [size]="20" /></span>
+      <span class="brand-name">Coursely</span>
+      <span class="brand-tag">Catalog admin</span>
+    </a>
+    <nav class="topnav" aria-label="Main">
+      <a class="active" href="/" aria-current="page">Courses</a>
+    </nav>
+    <div class="topbar-right">
+      @if (apiOnline() !== null) {
+        <span class="status-pill" [class.ok]="apiOnline()" [class.down]="!apiOnline()">
+          <span class="dot"></span>{{ apiOnline() ? 'API connected' : 'API offline' }}
+        </span>
+      }
+      <span class="avatar" title="Administrator">AD</span>
+    </div>
+  </div>
+</header>
+
+<main class="page">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <span>Catalog</span><span class="sep">/</span><span class="current">Courses</span>
+  </nav>
+
+  <div class="page-head">
+    <div>
+      <h1>Courses</h1>
+      <p class="subtitle">Create, organise and maintain every course in your catalog.</p>
+    </div>
+    <button type="button" class="btn btn-primary btn-lg" (click)="openCreate()">
+      <app-icon name="plus" [size]="18" /> New course <kbd>N</kbd>
+    </button>
+  </div>
+
+  <!-- Stats -->
+  <section class="stats" aria-label="Catalog summary">
+    <div class="stat">
+      <span class="stat-icon indigo"><app-icon name="layers" /></span>
+      <div><span class="stat-label">Total courses</span><span class="stat-value">{{ loading() || loadError() ? '–' : stats().total }}</span></div>
+    </div>
+    <div class="stat">
+      <span class="stat-icon green"><app-icon name="file-text" /></span>
+      <div><span class="stat-label">With description</span><span class="stat-value">{{ loading() || loadError() ? '–' : stats().described }}</span></div>
+    </div>
+    <button type="button" class="stat stat-action" (click)="filter.set('missing')" [disabled]="loading() || stats().missing === 0">
+      <span class="stat-icon amber"><app-icon name="file-x" /></span>
+      <div><span class="stat-label">Missing description</span><span class="stat-value">{{ loading() || loadError() ? '–' : stats().missing }}</span></div>
+      @if (!loading() && stats().missing > 0) { <span class="stat-link">Review →</span> }
+    </button>
+    <div class="stat">
+      <span class="stat-icon sky"><app-icon name="sparkles" /></span>
+      <div><span class="stat-label">Topics covered</span><span class="stat-value">{{ loading() || loadError() ? '–' : stats().topics }}</span></div>
+    </div>
+  </section>
+
+  <!-- Toolbar -->
+  <section class="panel">
+    <div class="toolbar">
+      <label class="search">
+        <app-icon name="search" [size]="17" />
+        <input #searchBox type="search" placeholder="Search by title, description, topic or code"
+               [value]="query()" (input)="setQuery($event)" aria-label="Search courses" />
+        <kbd>/</kbd>
+      </label>
+
+      <div class="segmented" role="group" aria-label="Filter">
+        <button type="button" [class.on]="filter() === 'all'" (click)="filter.set('all')">All</button>
+        <button type="button" [class.on]="filter() === 'described'" (click)="filter.set('described')">Described</button>
+        <button type="button" [class.on]="filter() === 'missing'" (click)="filter.set('missing')">Needs description</button>
+      </div>
+
+      <div class="toolbar-right">
+        <label class="select">
+          <span>Sort</span>
+          <select [value]="sort()" (change)="setSort($event)" aria-label="Sort courses">
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="az">Title A–Z</option>
+            <option value="za">Title Z–A</option>
+          </select>
+        </label>
+        <div class="view-toggle" role="group" aria-label="Layout">
+          <button type="button" [class.on]="view() === 'grid'" (click)="setView('grid')" aria-label="Grid view" title="Grid view"><app-icon name="grid" [size]="16" /></button>
+          <button type="button" [class.on]="view() === 'table'" (click)="setView('table')" aria-label="Table view" title="Table view"><app-icon name="list" [size]="16" /></button>
+        </div>
+      </div>
+    </div>
+
+    @if (!loading() && !loadError() && courses().length > 0) {
+      <p class="result-count">
+        Showing <strong>{{ visible().length }}</strong> of {{ courses().length }} courses
+        @if (isFiltered()) { · <button type="button" class="link" (click)="clearFilters()">Clear filters</button> }
+      </p>
+    }
+  </section>
+
+  <!-- Content -->
+  @if (loading()) {
+    <div class="grid" aria-busy="true" aria-label="Loading courses">
+      @for (s of skeletons; track $index) {
+        <div class="card skeleton">
+          <div class="sk sk-cover"></div>
+          <div class="card-body">
+            <div class="sk sk-line w30"></div>
+            <div class="sk sk-line w80 h18"></div>
+            <div class="sk sk-line w100"></div>
+            <div class="sk sk-line w60"></div>
+          </div>
+        </div>
+      }
+    </div>
+  } @else if (loadError()) {
+    <div class="state state-error" role="alert">
+      <span class="state-icon"><app-icon name="wifi-off" [size]="28" /></span>
+      <h2>We couldn't load the catalog</h2>
+      <p>{{ loadError() }}</p>
+      <button type="button" class="btn btn-primary" (click)="load()"><app-icon name="refresh" [size]="16" /> Try again</button>
+    </div>
+  } @else if (courses().length === 0) {
+    <div class="state">
+      <span class="state-icon brand"><app-icon name="book" [size]="28" /></span>
+      <h2>Your catalog is empty</h2>
+      <p>Add your first course and it will show up here for learners to discover.</p>
+      <button type="button" class="btn btn-primary" (click)="openCreate()"><app-icon name="plus" [size]="16" /> Create your first course</button>
+    </div>
+  } @else if (visible().length === 0) {
+    <div class="state">
+      <span class="state-icon"><app-icon name="search" [size]="28" /></span>
+      <h2>No courses match</h2>
+      <p>Nothing matches your current search or filter. Try a different keyword.</p>
+      <button type="button" class="btn btn-secondary" (click)="clearFilters()">Clear filters</button>
+    </div>
+  } @else if (view() === 'grid') {
+    <div class="grid">
+      @for (c of visible(); track c.id) {
+        <article class="card" [class.flash]="highlightId() === c.id">
+          <button type="button" class="card-cover" (click)="openEdit(c)" [attr.aria-label]="'Edit ' + c.title">
+            <app-course-cover [title]="c.title" />
+          </button>
+          <div class="card-body">
+            <div class="card-meta">
+              <span class="tag">{{ meta(c.title).topic }}</span>
+              <span class="code">{{ code(c.id) }}</span>
+            </div>
+            <h3 class="card-title" [title]="c.title">{{ c.title }}</h3>
+            @if (c.description?.trim()) {
+              <p class="card-desc">{{ c.description }}</p>
+            } @else {
+              <p class="card-desc empty">No description yet. <button type="button" class="link" (click)="openEdit(c)">Add one</button></p>
+            }
+          </div>
+          <footer class="card-foot">
+            <button type="button" class="btn btn-ghost btn-sm" (click)="openEdit(c)"><app-icon name="pencil" [size]="15" /> Edit</button>
+            <button type="button" class="icon-btn danger" (click)="askDelete(c)" [attr.aria-label]="'Delete ' + c.title" title="Delete course">
+              <app-icon name="trash" [size]="16" />
+            </button>
+          </footer>
+        </article>
+      }
+    </div>
+  } @else {
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>Course</th><th>Topic</th><th>Description</th><th class="right">Actions</th></tr>
+        </thead>
+        <tbody>
+          @for (c of visible(); track c.id) {
+            <tr [class.flash]="highlightId() === c.id">
+              <td>
+                <div class="cell-course">
+                  <app-course-cover [title]="c.title" [compact]="true" />
+                  <div><span class="cell-title">{{ c.title }}</span><span class="code">{{ code(c.id) }}</span></div>
+                </div>
+              </td>
+              <td><span class="tag">{{ meta(c.title).topic }}</span></td>
+              <td class="cell-desc">
+                @if (c.description?.trim()) { {{ c.description }} } @else { <span class="muted">—</span> }
+              </td>
+              <td class="right">
+                <div class="row-actions">
+                  <button type="button" class="btn btn-ghost btn-sm" (click)="openEdit(c)"><app-icon name="pencil" [size]="15" /> Edit</button>
+                  <button type="button" class="icon-btn danger" (click)="askDelete(c)" [attr.aria-label]="'Delete ' + c.title" title="Delete course"><app-icon name="trash" [size]="16" /></button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <footer class="page-foot">
+    Coursely Catalog · Angular + ASP.NET Core + SQL Server Express
+  </footer>
+</main>
+
+<app-course-form [open]="formOpen()" [course]="editing()" (closed)="closeForm()" (saved)="onSaved($event)" (notFound)="onEditNotFound($event)" />
+<app-confirm-delete [course]="deleting()" [busy]="deleteBusy()" (confirmed)="confirmDelete($event)" (cancelled)="deleting.set(null)" />
+<app-toasts />
